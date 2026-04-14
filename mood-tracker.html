@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متتبع المشاعر</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated background particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 6s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .container {
+            background: rgba(52, 73, 94, 0.95);
+            border-radius: 25px;
+            padding: 45px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            max-width: 550px;
+            width: 100%;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            position: relative;
+            z-index: 10;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #ecf0f1;
+            text-align: center;
+            margin-bottom: 35px;
+            font-size: 32px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            position: relative;
+        }
+
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 2px;
+        }
+
+        .mood-selector {
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .mood-emoji {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 24px;
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+
+        label {
+            display: block;
+            color: #bdc3c7;
+            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        select {
+            width: 100%;
+            padding: 18px 15px 18px 50px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            background: rgba(44, 62, 80, 0.9);
+            color: #ecf0f1;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            appearance: none;
+            position: relative;
+        }
+
+        select:hover {
+            border-color: rgba(52, 152, 219, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(52, 152, 219, 0.2);
+        }
+
+        select:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.25);
+            transform: translateY(-2px);
+        }
+
+        select option {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 10px;
+        }
+
+        .save-button {
+            width: 100%;
+            padding: 18px 35px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 30px;
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .save-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .save-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .save-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(52, 152, 219, 0.4);
+        }
+
+        .save-button:active {
+            transform: translateY(-1px);
+        }
+
+        .advice-box {
+            background: rgba(46, 204, 113, 0.15);
+            border: 2px solid rgba(46, 204, 113, 0.4);
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 25px;
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .advice-box::before {
+            content: '💡';
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            opacity: 0.3;
+        }
+
+        .advice-box.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            display: block;
+        }
+
+        .advice-text {
+            color: #2ecc71;
+            font-size: 17px;
+            line-height: 1.7;
+            text-align: center;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+
+        .saved-moods {
+            margin-top: 35px;
+            padding-top: 35px;
+            border-top: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .saved-moods h3 {
+            color: #ecf0f1;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mood-history {
+            max-height: 220px;
+            overflow-y: auto;
+            padding: 15px;
+            background: rgba(44, 62, 80, 0.6);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .mood-history::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .mood-history::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .mood-history::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        .mood-item {
+            color: #bdc3c7;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            background: rgba(52, 73, 94, 0.6);
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .mood-item:hover {
+            background: rgba(52, 73, 94, 0.8);
+            border-color: rgba(52, 152, 219, 0.3);
+            transform: translateX(5px);
+        }
+
+        .mood-date {
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+
+        .clear-history {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid rgba(231, 76, 60, 0.4);
+            color: #e74c3c;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .clear-history:hover {
+            background: rgba(231, 76, 60, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.2);
+        }
+
+        .stats-container {
+            background: rgba(52, 152, 219, 0.1);
+            border: 1px solid rgba(52, 152, 219, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .stats-title {
+            color: #3498db;
+            font-size: 16px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .mood-stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mood-stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #ecf0f1;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .mood-stat:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .mood-stat-count {
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Tabs Navigation */
+        .tabs-container {
+            margin-bottom: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 10px;
+        }
+
+        .tab-button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #bdc3c7;
+            padding: 12px 20px;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border-color: #3498db;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Breathing Exercise */
+        .breathing-container {
+            text-align: center;
+            padding: 30px;
+            background: rgba(46, 204, 113, 0.1);
+            border-radius: 20px;
+            border: 2px solid rgba(46, 204, 113, 0.3);
+            margin-bottom: 25px;
+        }
+
+        .breathing-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 4s ease-in-out;
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3);
+        }
+
+        .breathing-circle.inhale {
+            transform: scale(1.3);
+        }
+
+        .breathing-circle.hold {
+            transform: scale(1.3);
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+
+        .breathing-circle.exhale {
+            transform: scale(1);
+        }
+
+        .breathing-controls {
+            margin-top: 20px;
+        }
+
+        .breathing-button {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 0 5px;
+            transition: all 0.3s ease;
+        }
+
+        .breathing-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+        }
+
+        /* Daily Quotes */
+        .quote-container {
+            background: rgba(52, 152, 219, 0.1);
+            border: 2px solid rgba(52, 152, 219, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            text-align: center;
+            position: relative;
+        }
+
+        .quote-text {
+            color: #3498db;
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .quote-author {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .new-quote-button {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .new-quote-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        /* Videos Section */
+        .videos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .video-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .video-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .video-thumbnail {
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+        }
+
+        .video-title {
+            color: #ecf0f1;
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .video-duration {
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+
+        /* Mini Games */
+        .games-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .game-card {
+            background: rgba(155, 89, 182, 0.1);
+            border: 2px solid rgba(155, 89, 182, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .game-card:hover {
+            background: rgba(155, 89, 182, 0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(155, 89, 182, 0.2);
+        }
+
+        .game-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        .game-title {
+            color: #9b59b6;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .game-description {
+            color: #bdc3c7;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        /* Memory Game */
+        .memory-game {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+
+        .memory-card {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .memory-card:hover {
+            transform: scale(1.05);
+        }
+
+        .memory-card.flipped {
+            background: rgba(255, 255, 255, 0.9);
+            color: #2c3e50;
+        }
+
+        .memory-card.matched {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            cursor: default;
+        }
+
+        .game-score {
+            text-align: center;
+            color: #ecf0f1;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .game-controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .game-button {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 0 5px;
+            transition: all 0.3s ease;
+        }
+
+        .game-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(155, 89, 182, 0.3);
+        }
+
+        /* Meditation Timer */
+        .meditation-container {
+            background: rgba(52, 152, 219, 0.1);
+            border: 2px solid rgba(52, 152, 219, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .timer-display {
+            font-size: 48px;
+            color: #3498db;
+            font-weight: bold;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .timer-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .timer-button {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .timer-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .timer-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ecf0f1;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 16px;
+            width: 80px;
+            margin: 0 5px;
+        }
+    </style>
+</head>
+<body>
+        <div class="particles" id="particles"></div>
+        <div class="container">
+            <h1>كيف تحس اليوم؟</h1>
+            
+            <div class="tabs-container">
+                <div class="tabs">
+                    <button class="tab-button active" onclick="switchTab('mood')">
+                        😊 المشاعر
+                    </button>
+                    <button class="tab-button" onclick="switchTab('breathing')">
+                        🫁 تنفس
+                    </button>
+                    <button class="tab-button" onclick="switchTab('quotes')">
+                        💭 نصائف
+                    </button>
+                    <button class="tab-button" onclick="switchTab('videos')">
+                        📹 فيديوهات
+                    </button>
+                    <button class="tab-button" onclick="switchTab('games')">
+                        🎮 ألعاب
+                    </button>
+                    <button class="tab-button" onclick="switchTab('meditation')">
+                        🧘 تأمل
+                    </button>
+                </div>
+
+                <!-- Mood Tab -->
+                <div id="mood-tab" class="tab-content active">
+                    <div class="stats-container" id="statsContainer" style="display: none;">
+                        <div class="stats-title">📊 إحصائيات مشاعرك</div>
+                        <div class="mood-stats" id="moodStats"></div>
+                    </div>
+                    
+                    <div class="mood-selector">
+                        <label for="mood">اختر شعورك:</label>
+                        <div style="position: relative;">
+                            <span class="mood-emoji" id="moodEmoji">😊</span>
+                            <select id="mood" onchange="updateEmoji()">
+                                <option value="">-- اختر شعور --</option>
+                                <option value="حزين">😢 حزين</option>
+                                <option value="قلق">😰 قلق</option>
+                                <option value="متوتر">😤 متوتر</option>
+                                <option value="طفشان">🤪 طفشان</option>
+                                <option value="عادي">😐 عادي</option>
+                                <option value="ممتاز">🎉 ممتاز</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button class="save-button pulse" onclick="saveMood()">💾 احفظ شعوري</button>
+                    
+                    <div id="adviceBox" class="advice-box">
+                        <div id="adviceText" class="advice-text"></div>
+                    </div>
+
+                    <div class="saved-moods">
+                        <h3>📝 سجل المشاعر:</h3>
+                        <div id="moodHistory" class="mood-history"></div>
+                        <button class="clear-history" onclick="clearHistory()">🗑️ مسح السجل</button>
+                    </div>
+                </div>
+
+                <!-- Breathing Tab -->
+                <div id="breathing-tab" class="tab-content">
+                    <div class="breathing-container">
+                        <h3>🫁 تمرين التنفس الموجه</h3>
+                        <div class="breathing-circle" id="breathingCircle">
+                            استعد
+                        </div>
+                        <div id="breathingText">اضغط ابدأ للبدء</div>
+                        <div class="breathing-controls">
+                            <button class="breathing-button" onclick="startBreathing()">🚀 ابدأ</button>
+                            <button class="breathing-button" onclick="stopBreathing()">⏹️ توقف</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quotes Tab -->
+                <div id="quotes-tab" class="tab-content">
+                    <div class="quote-container">
+                        <div class="quote-text" id="quoteText">"إن الأيام تتغير، والقلوب تتقلب، والفرح قادم لا محالة."</div>
+                        <div class="quote-author" id="quoteAuthor">- حكمة عربية</div>
+                        <button class="new-quote-button" onclick="getNewQuote()">🔄 اقتباس جديد</button>
+                    </div>
+                </div>
+
+                <!-- Videos Tab -->
+                <div id="videos-tab" class="tab-content">
+                    <h3 style="color: #ecf0f1; margin-bottom: 20px; text-align: center;">📹 فيديوهات للاسترخاء والتخفيف</h3>
+                    <div class="videos-grid">
+                        <div class="video-card" onclick="openVideo('https://www.youtube.com/watch?v=inpok4MKVLM')">
+                            <div class="video-thumbnail">🎵</div>
+                            <div class="video-title">موسيقى هادئة للاسترخاء</div>
+                            <div class="video-duration">3 ساعات</div>
+                        </div>
+                        <div class="video-card" onclick="openVideo('https://www.youtube.com/watch?v=SEfs5TJZ6Nk')">
+                            <div class="video-thumbnail">🌊</div>
+                            <div class="video-title">أصوات الطبيعة</div>
+                            <div class="video-duration">2 ساعة</div>
+                        </div>
+                        <div class="video-card" onclick="openVideo('https://www.youtube.com/watch?v=aw08Mj2JlqM')">
+                            <div class="video-thumbnail">🧘</div>
+                            <div class="video-title">تأمل موجه للمبتدئين</div>
+                            <div class="video-duration">15 دقيقة</div>
+                        </div>
+                        <div class="video-card" onclick="openVideo('https://www.youtube.com/watch?v=YRZ_A4Lx4hU')">
+                            <div class="video-thumbnail">🌅</div>
+                            <div class="video-title">شروق الشمس الهادئ</div>
+                            <div class="video-duration">1 ساعة</div>
+                        </div>
+                        <div class="video-card" onclick="openVideo('https://www.youtube.com/watch?v=PFJGTQ8iOWA')">
+                            <div class="video-thumbnail">🌙</div>
+                            <div class="video-title">موسيقى النوم العميق</div>
+                            <div class="video-duration">8 ساعات</div>
+                        </div>
+                        <div class="video-card" onclick="openVideo('https://www.youtube.com/watch?v=Ine4bR1lV6I')">
+                            <div class="video-thumbnail">🎨</div>
+                            <div class="video-title">رسم استرخائي</div>
+                            <div class="video-duration">30 دقيقة</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Games Tab -->
+                <div id="games-tab" class="tab-content">
+                    <h3 style="color: #ecf0f1; margin-bottom: 20px; text-align: center;">🎮 ألعاب علاجية للاسترخاء</h3>
+                    <div class="games-container">
+                        <div class="game-card" onclick="startMemoryGame()">
+                            <div class="game-icon">🧩</div>
+                            <div class="game-title">لحظ الذاكرة</div>
+                            <div class="game-description">طور تركيزك وذاكرتك بلعبة مطابقة الأشكال</div>
+                        </div>
+                        <div class="game-card" onclick="startColorGame()">
+                            <div class="game-icon">🎨</div>
+                            <div class="game-title">لون الألوان</div>
+                            <div class="game-description">لعبة ألوان مهدئة للأعصاب</div>
+                        </div>
+                        <div class="game-card" onclick="startPuzzleGame()">
+                            <div class="game-icon">🧩</div>
+                            <div class="game-title">ألغاز بسيطة</div>
+                            <div class="game-description">ألغاز سهلة لتنشيط العقل</div>
+                        </div>
+                    </div>
+                    
+                    <div id="memoryGame" class="memory-game">
+                        <div class="game-score">النقاط: <span id="gameScore">0</span> | المحاولات: <span id="gameMoves">0</span></div>
+                        <div class="memory-grid" id="memoryGrid"></div>
+                        <div class="game-controls">
+                            <button class="game-button" onclick="resetMemoryGame()">🔄 إعادة اللعب</button>
+                            <button class="game-button" onclick="closeMemoryGame()">❌ إغلاق</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Meditation Tab -->
+                <div id="meditation-tab" class="tab-content">
+                    <div class="meditation-container">
+                        <h3>🧘 مؤقت التأمل</h3>
+                        <div class="timer-display" id="timerDisplay">05:00</div>
+                        <div>
+                            <label style="color: #bdc3c7; margin: 10px;">ضبط الوقت:</label>
+                            <input type="number" class="timer-input" id="minutesInput" value="5" min="1" max="60">
+                            <span style="color: #bdc3c7;">دقيقة</span>
+                        </div>
+                        <div class="timer-controls">
+                            <button class="timer-button" onclick="startMeditation()">▶️ ابدأ</button>
+                            <button class="timer-button" onclick="pauseMeditation()">⏸️ إيقاف</button>
+                            <button class="timer-button" onclick="resetMeditation()">🔄 إعادة</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <script>
+        const adviceMap = {
+            'حزين': 'خذ 3 دقائق تنفس عميق… واطلع تمشى لو تقدر.',
+            'قلق': 'جرّب تمرين 4-7-8… يساعد كثير على تهدئة القلق.',
+            'متوتر': 'وقف دقيقة… خذ نفس عميق وركّز على شيء واحد فقط.',
+            'طفشان': 'غيّر جو… شغّل موسيقى هادئة أو جرّب نشاط بسيط.',
+            'عادي': 'حافظ على هدوءك… يومك ماشي تمام.',
+            'ممتاز': 'استغل طاقتك… سوّ شيء تحبه اليوم.'
+        };
+
+        const moodEmojis = {
+            '': '😊',
+            'حزين': '😢',
+            'قلق': '😰',
+            'متوتر': '😤',
+            'طفشان': '🤪',
+            'عادي': '😐',
+            'ممتاز': '🎉'
+        };
+
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        function updateEmoji() {
+            const moodSelect = document.getElementById('mood');
+            const moodEmoji = document.getElementById('moodEmoji');
+            const selectedMood = moodSelect.value;
+            
+            moodEmoji.textContent = moodEmojis[selectedMood] || '😊';
+            moodEmoji.style.transform = 'translateY(-50%) scale(1.2)';
+            setTimeout(() => {
+                moodEmoji.style.transform = 'translateY(-50%) scale(1)';
+            }, 200);
+        }
+
+        function saveMood() {
+            const moodSelect = document.getElementById('mood');
+            const selectedMood = moodSelect.value;
+            
+            if (!selectedMood) {
+                showAdvice('الرجاء اختيار شعور أولاً', 'warning');
+                // Shake animation for select
+                moodSelect.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    moodSelect.style.animation = '';
+                }, 500);
+                return;
+            }
+
+            // حفظ في localStorage
+            const moodData = {
+                mood: selectedMood,
+                timestamp: new Date().toISOString(),
+                date: new Date().toLocaleString('ar-SA')
+            };
+
+            let savedMoods = JSON.parse(localStorage.getItem('savedMoods') || '[]');
+            savedMoods.unshift(moodData);
+            
+            // الاحتفاظ بآخر 10 مشاعر فقط
+            if (savedMoods.length > 10) {
+                savedMoods = savedMoods.slice(0, 10);
+            }
+            
+            localStorage.setItem('savedMoods', JSON.stringify(savedMoods));
+
+            // عرض النصيحة
+            showAdvice(adviceMap[selectedMood], 'success');
+            
+            // تحديث السجل والإحصائيات
+            updateMoodHistory();
+            updateStats();
+            
+            // إعادة تعيين الاختيار
+            moodSelect.value = '';
+            updateEmoji();
+
+            // Celebration effect for positive moods
+            if (selectedMood === 'ممتاز') {
+                createCelebration();
+            }
+        }
+
+        function showAdvice(message, type = 'success') {
+            const adviceBox = document.getElementById('adviceBox');
+            const adviceText = document.getElementById('adviceText');
+            
+            adviceText.textContent = message;
+            
+            // تغيير اللون حسب النوع
+            if (type === 'warning') {
+                adviceBox.style.borderColor = 'rgba(241, 196, 15, 0.4)';
+                adviceBox.style.background = 'rgba(241, 196, 15, 0.15)';
+                adviceText.style.color = '#f1c40f';
+            } else {
+                adviceBox.style.borderColor = 'rgba(46, 204, 113, 0.4)';
+                adviceBox.style.background = 'rgba(46, 204, 113, 0.15)';
+                adviceText.style.color = '#2ecc71';
+            }
+            
+            adviceBox.classList.add('show');
+        }
+
+        function updateMoodHistory() {
+            const moodHistory = document.getElementById('moodHistory');
+            const savedMoods = JSON.parse(localStorage.getItem('savedMoods') || '[]');
+            
+            if (savedMoods.length === 0) {
+                moodHistory.innerHTML = '<div class="mood-item">لا يوجد مشاعر محفوظة بعد</div>';
+                return;
+            }
+            
+            moodHistory.innerHTML = savedMoods.map((item, index) => `
+                <div class="mood-item" style="animation-delay: ${index * 0.1}s">
+                    <span>${moodEmojis[item.mood]} ${item.mood}</span>
+                    <span class="mood-date">${item.date}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const savedMoods = JSON.parse(localStorage.getItem('savedMoods') || '[]');
+            const statsContainer = document.getElementById('statsContainer');
+            const moodStats = document.getElementById('moodStats');
+            
+            if (savedMoods.length === 0) {
+                statsContainer.style.display = 'none';
+                return;
+            }
+            
+            statsContainer.style.display = 'block';
+            
+            // Count each mood
+            const moodCounts = {};
+            savedMoods.forEach(item => {
+                moodCounts[item.mood] = (moodCounts[item.mood] || 0) + 1;
+            });
+            
+            moodStats.innerHTML = Object.entries(moodCounts)
+                .map(([mood, count]) => `
+                    <div class="mood-stat">
+                        ${moodEmojis[mood]} ${mood}: <span class="mood-stat-count">${count}</span>
+                    </div>
+                `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm('هل أنت متأكد من مسح سجل المشاعر؟')) {
+                localStorage.removeItem('savedMoods');
+                updateMoodHistory();
+                updateStats();
+                showAdvice('تم مسح السجل بنجاح', 'success');
+            }
+        }
+
+        function createCelebration() {
+            const container = document.querySelector('.container');
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => {
+                    const spark = document.createElement('div');
+                    spark.innerHTML = '✨';
+                    spark.style.position = 'absolute';
+                    spark.style.fontSize = '20px';
+                    spark.style.left = Math.random() * 100 + '%';
+                    spark.style.top = Math.random() * 100 + '%';
+                    spark.style.pointerEvents = 'none';
+                    spark.style.animation = 'float 2s ease-out forwards';
+                    spark.style.zIndex = '1000';
+                    container.appendChild(spark);
+                    
+                    setTimeout(() => spark.remove(), 2000);
+                }, i * 100);
+            }
+        }
+
+        // Add shake animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-10px); }
+                75% { transform: translateX(10px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+
+        // Breathing exercise
+        let breathingInterval;
+        let breathingPhase = 0;
+        
+        function startBreathing() {
+            stopBreathing();
+            const circle = document.getElementById('breathingCircle');
+            const text = document.getElementById('breathingText');
+            
+            const phases = [
+                { text: 'شهيق', class: 'inhale', duration: 4000 },
+                { text: 'احبس', class: 'hold', duration: 4000 },
+                { text: 'زفير', class: 'exhale', duration: 4000 },
+                { text: 'استرح', class: 'exhale', duration: 2000 }
+            ];
+            
+            function runPhase() {
+                const phase = phases[breathingPhase % phases.length];
+                circle.textContent = phase.text;
+                circle.className = 'breathing-circle ' + phase.class;
+                text.textContent = phase.text;
+                
+                breathingInterval = setTimeout(runPhase, phase.duration);
+                breathingPhase++;
+            }
+            
+            runPhase();
+        }
+        
+        function stopBreathing() {
+            if (breathingInterval) {
+                clearTimeout(breathingInterval);
+            }
+            const circle = document.getElementById('breathingCircle');
+            const text = document.getElementById('breathingText');
+            circle.textContent = 'استعد';
+            circle.className = 'breathing-circle';
+            text.textContent = 'اضغط ابدأ للبدء';
+            breathingPhase = 0;
+        }
+
+        // Quotes
+        const quotes = [
+            { text: "إن الأيام تتغير، والقلوب تتقلب، والفرح قادم لا محالة.", author: "حكمة عربية" },
+            { text: "الصبر مفتاح الفرج، والفرج قريب.", author: "مثل شعبي" },
+            { text: "كل هم يزول، وكل ضيق ينفرج.", author: "حكمة إسلامية" },
+            { text: "في كل عسر يسراً، وفي كل ضيق فرجاً.", author: "قرآن كريم" },
+            { text: "الحياة أمل، والأمل حياة.", author: "فيلسوف" },
+            { text: "الابتسامة كلمة طيبة بغير حروف.", author: "مثل عربي" },
+            { text: "ما ضاع حق وراءه مطالب.", author: "مثل عربي" },
+            { text: "القلب الذي يحب لا يشيخ أبداً.", author: "حكمة يابانية" },
+            { text: "السعادة ليست في امتلاك الأشياء، بل في عدم احتياجنا لها.", author: "حكمة صينية" },
+            { text: "كل يوم هو بداية جديدة.", author: "مثل إنجليزي" }
+        ];
+        
+        function getNewQuote() {
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quoteText').textContent = `"${randomQuote.text}"`;
+            document.getElementById('quoteAuthor').textContent = `- ${randomQuote.author}`;
+        }
+
+        // Videos
+        function openVideo(url) {
+            window.open(url, '_blank');
+        }
+
+        // Memory Game
+        let memoryCards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let gameScore = 0;
+        
+        const memoryEmojis = ['🌸', '🌺', '🌻', '🌹', '🌷', '🌵', '🌴', '🌲'];
+        
+        function startMemoryGame() {
+            const gameContainer = document.getElementById('memoryGame');
+            gameContainer.style.display = 'block';
+            resetMemoryGame();
+        }
+        
+        function resetMemoryGame() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+            
+            // Create pairs
+            memoryCards = [...memoryEmojis, ...memoryEmojis].sort(() => Math.random() - 0.5);
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            gameScore = 0;
+            
+            updateGameStats();
+            
+            memoryCards.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.emoji = emoji;
+                card.dataset.index = index;
+                card.textContent = '?';
+                card.onclick = () => flipCard(card);
+                grid.appendChild(card);
+            });
+        }
+        
+        function flipCard(card) {
+            if (flippedCards.length >= 2 || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+            
+            card.classList.add('flipped');
+            card.textContent = card.dataset.emoji;
+            flippedCards.push(card);
+            
+            if (flippedCards.length === 2) {
+                moves++;
+                checkMatch();
+            }
+        }
+        
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            
+            if (card1.dataset.emoji === card2.dataset.emoji) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                gameScore += 10;
+                flippedCards = [];
+                
+                if (matchedPairs === memoryEmojis.length) {
+                    setTimeout(() => {
+                        showAdvice(`🎉 مبروك! أكملت اللعبة في ${moves} محاولة وحصلت على ${gameScore} نقطة!`, 'success');
+                    }, 500);
+                }
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    card1.textContent = '?';
+                    card2.textContent = '?';
+                    flippedCards = [];
+                }, 1000);
+            }
+            
+            updateGameStats();
+        }
+        
+        function updateGameStats() {
+            document.getElementById('gameScore').textContent = gameScore;
+            document.getElementById('gameMoves').textContent = moves;
+        }
+        
+        function closeMemoryGame() {
+            document.getElementById('memoryGame').style.display = 'none';
+        }
+        
+        // Other games
+        function startColorGame() {
+            showAdvice('🎨 لعبة الألوان قيد التطوير... جرب لعبة الذاكرة الآن!', 'warning');
+        }
+        
+        function startPuzzleGame() {
+            showAdvice('🧩 الألغاز قيد التطوير... جرب لعبة الذاكرة الآن!', 'warning');
+        }
+
+        // Meditation Timer
+        let meditationInterval;
+        let meditationTime = 300; // 5 minutes in seconds
+        let isMeditationRunning = false;
+        
+        function startMeditation() {
+            if (isMeditationRunning) return;
+            
+            const minutes = parseInt(document.getElementById('minutesInput').value) || 5;
+            meditationTime = minutes * 60;
+            isMeditationRunning = true;
+            
+            meditationInterval = setInterval(() => {
+                if (meditationTime <= 0) {
+                    pauseMeditation();
+                    showAdvice('🧘 انتهى وقت التأمل! استمتع بالهدوء والسكينة.', 'success');
+                    return;
+                }
+                
+                meditationTime--;
+                updateTimerDisplay();
+            }, 1000);
+        }
+        
+        function pauseMeditation() {
+            clearInterval(meditationInterval);
+            isMeditationRunning = false;
+        }
+        
+        function resetMeditation() {
+            pauseMeditation();
+            const minutes = parseInt(document.getElementById('minutesInput').value) || 5;
+            meditationTime = minutes * 60;
+            updateTimerDisplay();
+        }
+        
+        function updateTimerDisplay() {
+            const minutes = Math.floor(meditationTime / 60);
+            const seconds = meditationTime % 60;
+            const display = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timerDisplay').textContent = display;
+        }
+
+        // تحميل السجل عند فتح الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            updateMoodHistory();
+            updateStats();
+        });
+
+        // إضافة اختصار لوحة المفاتيح
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' && document.activeElement.id === 'mood') {
+                saveMood();
+            }
+        });
+    </script>
+</body>
+</html>

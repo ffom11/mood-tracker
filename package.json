@@ -1,0 +1,16 @@
+{
+  "name": "mood-tracker",
+  "version": "1.0.0",
+  "description": "A comprehensive mood tracking and relaxation web application",
+  "main": "mood-tracker.html",
+  "scripts": {
+    "start": "serve .",
+    "build": "echo 'Build completed'"
+  },
+  "keywords": ["mood", "tracker", "relaxation", "meditation", "breathing"],
+  "author": "Mood Tracker Team",
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}
